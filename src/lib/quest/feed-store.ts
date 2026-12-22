@@ -34,6 +34,14 @@ export async function readHealthSummary():Promise<{status?:string;learning?:{sta
  return rows[0]||{};
 }
 
+/** Collapse overlapping refresh callers so a second hit within 30 seconds reuses the in-flight pass. */
+export async function claimRefreshPass(){
+ try{
+  const claimed=await database().query(`INSERT INTO quest_shared_data(key,body) VALUES('refresh-pass',jsonb_build_object('at',to_jsonb(now()))) ON CONFLICT(key) DO UPDATE SET body=jsonb_build_object('at',to_jsonb(now())),updated_at=now() WHERE quest_shared_data.updated_at<now()-interval '30 seconds' RETURNING key`);
+  return claimed.rows.length>0;
+ }catch{return true;}
+}
+
 /** Clock fields only. Large JSON bodies stay in the database. */
 export async function loadRefreshSignals():Promise<RefreshSignals> {
  const {rows}=await database().query(`SELECT key,updated_at,

@@ -1,13 +1,19 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createJiti} from 'jiti';
-const jiti=createJiti(import.meta.url);const {cacheDue,releaseCandidates,refreshIssues}=await jiti.import('../src/lib/quest/refresh-policy.ts');
+const jiti=createJiti(import.meta.url);const {cacheDue,scheduleDue,releaseCandidates,refreshIssues}=await jiti.import('../src/lib/quest/refresh-policy.ts');
 const now=new Date('2026-10-15T13:00:00Z');
 test('failed daily caches retry in five minutes, successful caches retain their TTL',()=>{
  const prior={version:1,attemptedAt:'2026-10-15T12:54:00Z'};
  assert.equal(cacheDue(prior,86400000,now),false);
  assert.equal(cacheDue({...prior,error:'HTTP 403'},86400000,now),true);
  assert.equal(cacheDue({...prior,error:'HTTP 403',attemptedAt:'2026-10-15T12:59:00Z'},86400000,now),false);
+});
+test('assemble planning ignores the short failure retry so a stuck calendar cannot rebuild every tick',()=>{
+ const failed={version:1,attemptedAt:'2026-10-15T12:50:00Z',error:'官方日历未返回可解析的发布日期'};
+ assert.equal(cacheDue(failed,6*3600_000,now),true);
+ assert.equal(scheduleDue(failed,6*3600_000,now),false);
+ assert.equal(scheduleDue({...failed,attemptedAt:'2026-10-15T06:59:00Z'},6*3600_000,now),true);
 });
 test('today is prioritized and old archives cannot be starved by new releases',()=>{
  const events=Array.from({length:8},(_,i)=>({id:`new${i}`,kind:'CPI',at:'2026-10-15T12:30:00Z',status:'pending'}));

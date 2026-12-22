@@ -10,7 +10,7 @@ import type { AppLocale } from "@/lib/i18n/locale";
 const locales = ["en", "fr", "zh"] as const;
 type LocaleParam = { locale: string };
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamicParams = false;
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
