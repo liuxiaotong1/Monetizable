@@ -1,6 +1,4 @@
-import { currentUser, isAdmin } from "@/lib/account/auth";
-import { AppFrame } from "@/components/site/app-frame";
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 export const metadata = {
   title: "Monetizable · Five logo directions",
   description:
@@ -63,10 +61,10 @@ const concepts = [
     zh: "街机屏幕里放入美元与行情线，配上摇杆和按钮。游戏氛围最强，适合引导页、加载动画和活动视觉。",
   },
 ];
-export default async function Page() {
-  const zh = isAdmin(await currentUser());
+export default function Page() {
+  const zh = false;
   return (
-    <AppFrame><main className="brand-proposals" lang={zh ? "zh-CN" : "en"}>
+    <main className="brand-proposals" lang="en">
       <a className="brand" href="/">
         ← Monetizable
       </a>
@@ -121,6 +119,6 @@ export default async function Page() {
           ? "当前正式标识为方案 03 的蓝紫版。其余图形保留为设计过程参考。"
           : "The blue-violet version of concept 03 is the official mark. Other concepts remain as design references."}
       </p>
-    </main></AppFrame>
+    </main>
   );
 }

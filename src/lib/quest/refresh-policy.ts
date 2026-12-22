@@ -4,6 +4,10 @@ export interface CacheClock {version?:number;attemptedAt:string;error?:string}
 export function cacheDue(prior:CacheClock|undefined,ttl:number,now:Date,version=1){
  return !prior||prior.version!==version||!Number.isFinite(Date.parse(prior.attemptedAt))||now.getTime()-Date.parse(prior.attemptedAt)>=(prior.error?Math.min(ttl,5*60_000):ttl);
 }
+/** Assemble planning keeps the normal TTL after a failure so one stuck source cannot rebuild the feed every cron tick. */
+export function scheduleDue(prior:CacheClock|undefined,ttl:number,now:Date,version=1){
+ return cacheDue(prior?{version:prior.version,attemptedAt:prior.attemptedAt}:prior,ttl,now,version);
+}
 export const releaseParserVersion=(event:MarketEvent)=>event.kind==='EARNINGS'?1:event.kind==='FOMC'?7:event.kind==='GDP'?6:event.kind==='CLAIMS'||event.kind==='PCE'||event.kind==='TRADE'?5:4;
 export function releaseCandidates(events:MarketEvent[],cached:Map<string,CacheClock>,now:Date){
  const latest=new Map<string,string>(),kind=(e:MarketEvent)=>e.kind+(e.kind==='EARNINGS'?e.symbol||e.id:'')+(e.kind==='ISM'?String(/服务/.test(e.title)):'');

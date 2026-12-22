@@ -1,6 +1,6 @@
 import {marketDate} from './domain';
 import {freeBarsNeedRefresh} from './free-market';
-import {cacheDue,releaseCandidates,type CacheClock} from './refresh-policy';
+import {releaseCandidates,scheduleDue,type CacheClock} from './refresh-policy';
 import type {Bar,MarketEvent} from './types';
 
 /** Quiet periods reuse the last assembled feed. A fresh release still rebuilds within its usual retry window. */
@@ -25,7 +25,7 @@ export function calendarMonths(now:Date){
 }
 export function scheduledRefreshMode(input:{now:Date;snapshotUpdatedAt?:string;barsFetchedAt?:string;lastBarDate?:string;clocks:RefreshClock[];events:MarketEvent[]}){
  const byKey=new Map(input.clocks.map(clock=>[clock.key,clock]));
- const due=(key:string,ttl:number,version=1)=>cacheDue(asClock(byKey.get(key)),ttl,input.now,version);
+ const due=(key:string,ttl:number,version=1)=>scheduleDue(asClock(byKey.get(key)),ttl,input.now,version);
  const newsDue=due('news-native',NEWS_REFRESH_MS),valuesDue=due('event-values-native',VALUES_REFRESH_MS);
  const full=()=>({mode:'full' as const,newsDue,valuesDue});
  const barsOnly=()=>({mode:'bars' as const,newsDue,valuesDue});

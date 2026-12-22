@@ -3,12 +3,16 @@ import {refreshIssues} from '@/lib/quest/refresh-policy';
 import {refreshMarketBars,refreshNative} from '@/lib/quest/native-feed';
 import {refreshEventValuesCache,refreshNewsIfDue} from '@/lib/quest/data-refresh';
 import {dropPublicFeedMemory,foundationEvents,foundationFeed} from '@/lib/quest/public-source';
-import {loadRefreshSignals,readHealthSummary} from '@/lib/quest/feed-store';
+import {claimRefreshPass,loadRefreshSignals,readHealthSummary} from '@/lib/quest/feed-store';
 import {database} from '@/lib/account/db';
 import {archiveCloudReviews} from '@/lib/quest/cloud-reviews';
 import {ensureClosingReviewSchedule} from './closing-review-schedule';
 export async function runCloudRefresh(){
  const startedAt=new Date().toISOString();
+ if(!await claimRefreshPass()){
+  const summary=await readHealthSummary().catch(()=>({} as Awaited<ReturnType<typeof readHealthSummary>>));
+  return Response.json({status:summary.status||'ready',startedAt,completedAt:startedAt,reused:true,refresh:'coalesced',reviewsArchived:0,learning:summary.learning,issues:summary.issues||{sources:[],overdue:[]}},{headers:{'Cache-Control':'no-store'}});
+ }
  const closingSchedule=await ensureClosingReviewSchedule().catch(()=>({enabled:false}));
  try{
   const now=new Date(),signals=await loadRefreshSignals(),plan=scheduledRefreshMode({now,snapshotUpdatedAt:signals.snapshotUpdatedAt,barsFetchedAt:signals.barsFetchedAt,lastBarDate:signals.lastBarDate,clocks:signals.clocks,events:foundationEvents()});

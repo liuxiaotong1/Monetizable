@@ -21,6 +21,12 @@ test('shared routes stay on a public cache and per-user routes stay private', as
   assert.match(reports, /maxDuration=20/);
   assert.match(billing, /maxDuration=10/);
   assert.match(await read('src/app/api/refresh/route.ts'), /maxDuration=60/);
+  assert.match(await read('src/lib/quest/feed-plan.ts'), /scheduleDue/);
+  assert.match(await read('src/lib/quest/cloud-refresh.ts'), /claimRefreshPass/);
+  assert.match(await read('src/lib/quest/closing-review-schedule.ts'), /\*\/5 17-22 \* \* 1-5/);
+  assert.match(await read('src/app/welcome/[locale]/page.tsx'), /revalidate = 86400/);
+  assert.match(await read('src/app/academy/page.tsx'), /force-static/);
+  assert.doesNotMatch(await read('src/app/academy/page.tsx'), /currentUser|AppFrame/);
 });
 
 test('open tabs poll slowly and pause when hidden or idle', async () => {

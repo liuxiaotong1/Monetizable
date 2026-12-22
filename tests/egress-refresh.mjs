@@ -77,6 +77,13 @@ test('an old failed release waits for the regular assemble instead of reloading 
   assert.equal(scheduledRefreshMode({now, snapshotUpdatedAt: now.toISOString(), barsFetchedAt: now.toISOString(), lastBarDate: '2026-11-06', clocks, events}).mode, 'light');
 });
 
+test('a failed next-month calendar waits for the regular assemble instead of rebuilding every five minutes', () => {
+  const now = new Date('2026-12-22T10:00:00Z');
+  const events = [{id: 'old', kind: 'CPI', at: '2026-10-01T12:30:00Z', status: 'confirmed', title: 'CPI'}];
+  const clocks = quietClocks(now, events).map((item) => item.key === 'calendar-native:2027-01' ? {...item, attemptedAt: new Date(+now - 10 * 60 * 1000).toISOString(), error: '官方日历未返回可解析的发布日期'} : item);
+  assert.equal(scheduledRefreshMode({now, snapshotUpdatedAt: now.toISOString(), barsFetchedAt: now.toISOString(), lastBarDate: '2026-12-21', clocks, events}).mode, 'light');
+});
+
 test('the stored public feed keeps one history per series and round-trips changed releases', () => {
   const baseline = feedFrom(raw);
   const live = feedFrom(raw);
